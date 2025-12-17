@@ -313,7 +313,7 @@ if __name__ == "__main__":
     assert function_result[0] == "FAIL"
 
     # Check "delete_command" function with a valid file
-    function_result = delete_command("C:\\Cyber\\2.7\\to.exe")
+    function_result = delete_command("C:\\Cyber\\test\\copy\\to.txt")
     assert function_result[0] == "SUCCESS"
 
     # Check "delete_command" function with a non exist file
@@ -333,7 +333,7 @@ if __name__ == "__main__":
     assert function_result[0] == "FAIL"
 
     # Check "copy_file" function with a valid source and destination  file
-    function_result = delete_command("C:\\Cyber\\test\\copy\\to.txt, C:\\Cyber\\2.7")
+    function_result = delete_command("C:\\Cyber\\test\\copy\\to.txt*C:\\Cyber\\2.7")
     assert function_result[0] == "SUCCESS"
 
     # Check "copy_file" function with an invalid destination path
