@@ -14,10 +14,10 @@ def protocol_send(command, message, socket_obj):
             socket_obj: The socket object.
     """
     padded_command = command.rjust(10, '0')
-    command_and_msg = str(padded_command) + message
+    command_and_msg = padded_command.encode() + message
     whole_length = len(command_and_msg)
-    final_message = str(whole_length) + "!" + str(command_and_msg)
-    socket_obj.sendall(final_message.encode())
+    final_message = (str(whole_length) + "!").encode() + command_and_msg
+    socket_obj.sendall(final_message)
     return
 
 
@@ -35,8 +35,12 @@ def protocol_receive(socket_obj):
         length_part += temp_char
         temp_char = socket_obj.recv(1).decode()
     whole_length = int(length_part)
-    command_and_msg = socket_obj.recv(whole_length).decode()
-    command = command_and_msg[:10]
-    command = command.replace('0', '')
-    msg = command_and_msg[10:]
+    data = b""
+    while len(data) < whole_length:
+        chunk = socket_obj.recv(whole_length - len(data))
+        if not chunk:
+            break
+        data += chunk
+    command = data[:10].decode().replace('0', '')
+    msg = data[10:]
     return command, msg

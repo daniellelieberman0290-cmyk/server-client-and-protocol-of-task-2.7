@@ -28,16 +28,16 @@ def main():
             command = input("Please enter a command: ").strip().upper()
             if not command:
                 continue
-            msg = input("Please enter a msg: ").strip()
+            msg = (input("Please enter a msg: ").strip()).encode()
             if not msg:
                 continue
 
             protocol27.protocol_send(command, msg, server_socket)
-            logging.info("Sent command: " + command + ", sent message: " + msg)
+            logging.info("Sent command: " + command + ", sent message: " + msg.decode())
 
             stat, msg = protocol27.protocol_receive(server_socket)
-            logging.info("Received response: stat: " + stat + ", msg: " + msg)
-            print("Server response:" + stat, msg)
+            logging.info("Received response: stat: " + stat + ", msg: " + msg.decode())
+            print("Server response:" + stat, msg.decode())
 
             if command == "EXIT":
                logging.info("Disconnected from server by user request")

@@ -57,7 +57,7 @@ def handle_client(client_socket, client_address):
                 status, response = execute_command(msg)
 
             elif command == "SCREENSHOT":
-                screenshot_and_send()
+                screenshot_and_send(client_socket)
                 #client_socket
                 continue
 
@@ -101,13 +101,13 @@ def dir_command(path):
         path = os.path.normpath(path)
 
         if not os.path.exists(path):
-            return "FAIL", "Error: The path " + path + " does not exist."
+            return "FAIL", ("Error: The path " + path + " does not exist.").encode()
 
         if not os.path.isdir(path):
-            return "FAIL", "Error: " + path + " is not a directory."
+            return "FAIL", ("Error: " + path + " is not a directory.").encode()
         files_list = glob.glob(os.path.join(path, "*"))
         if not files_list:
-            return "SUCCESS", "The directory " + path + " is empty."
+            return "SUCCESS", ("The directory " + path + " is empty.").encode()
 
         result = "Contents of directory " + path + ":\n"
         for f in files_list:
@@ -115,9 +115,9 @@ def dir_command(path):
                 result += "[DIR]  " + f + "\n"
             else:
                 result += "       " + f + "\n"
-        return "SUCCESS", result
+        return "SUCCESS", result.encode()
     except FileNotFoundError:
-        return "FAIL", "Error: The directory " + path + " was not found."
+        return "FAIL", ("Error: The directory " + path + " was not found.").encode()
 
 
 def delete_command(path):
@@ -131,14 +131,14 @@ def delete_command(path):
         path = os.path.normpath(path)
 
         if not os.path.isfile(path):
-            return "FAIL", "Error: " + path + " is not a file."
+            return "FAIL", ("Error: " + path + " is not a file.").encode()
 
         os.remove(path)
 
-        return "SUCCESS", "File " + path + " was deleted successfully."
+        return "SUCCESS", ("File " + path + " was deleted successfully.").encode()
 
     except FileNotFoundError:
-        return "FAIL", "Error: File " + path + " not found."
+        return "FAIL", ("Error: File " + path + " not found.").encode()
 
 
 def copy_file(src, dst):
@@ -153,21 +153,21 @@ def copy_file(src, dst):
     """
 
     if not os.path.exists(src):
-        return "FAIL", "Error: source file does not exist: " + src
+        return "FAIL", ("Error: source file does not exist: " + src).encode()
 
     if not os.path.isfile(src):
-        return "FAIL","Error: source is not a file: " + src
+        return "FAIL",("Error: source is not a file: " + src).encode()
 
     abs_src = os.path.abspath(src)
     abs_dst = os.path.abspath(dst)
     if abs_src == abs_dst:
-        return "FAIL", "Error: source and destination refer to the same file"
+        return "FAIL", "Error: source and destination refer to the same file".encode()
 
     try:
         shutil.copy(src, dst)
-        return "SUCCESS", "Copied to " + dst
+        return "SUCCESS", ("Copied to " + dst).encode()
     except FileNotFoundError:
-        return "FAIL", "Error: destination path invalid: " + dst
+        return "FAIL", ("Error: destination path invalid: " + dst).encode()
 
 
 def execute_command(path):
@@ -182,24 +182,24 @@ def execute_command(path):
     """
     path = os.path.normpath(path)
     if not os.path.exists(path):
-        return "FAIL", "Error: executable does not exist: " + path
+        return "FAIL", ("Error: executable does not exist: " + path).encode()
 
     if not os.path.isfile(path):
-        return "FAIL", "Error: path is not a file: " + path
+        return "FAIL", ("Error: path is not a file: " + path).encode()
 
     try:
         result = subprocess.call(path)
 
         if result == 0:
-            return "Success", "program executed successfully."
+            return "Success", "program executed successfully.".encode()
         else:
-            return "FAIL", "Error: program returned non-zero exit code."
+            return "FAIL", "Error: program returned non-zero exit code.".encode()
 
     except FileNotFoundError:
-        return "FAIL", "Error: executable not found: " + path
+        return "FAIL", ("Error: executable not found: " + path).encode()
 
 
-def screenshot_and_send():
+def screenshot_and_send(client_socket):
     """
     Takes a screenshot on the server, saves it to a fixed file,
     and sends the image file to the client
@@ -210,23 +210,6 @@ def screenshot_and_send():
     Returns:
         The photo in bytes
     """
-   ##OK way:
-    #try:
-     #   image = pyautogui.screenshot()
-      #  path = "screen.jpg"
-       # image.save(path)
-
-        #with open(path, "rb") as f:
-         #   screen_data = f.read()
-
-        #protocol27.protocol_send(
-         #   "SUCCESS",
-          #  str(len(screen_data)),
-           ## client_socket
-        #)
-
-        #client_socket.sendall(screen_data)
-
     try:
         image = pyautogui.screenshot()
         path = "received_screen.jpg"
@@ -235,19 +218,16 @@ def screenshot_and_send():
         with open(path, "rb") as f:
             screen_data = f.read()
 
-        return "SUCCESS", "Screenshot saved as received_screen.jpg"
-        #protocol27.protocol_send(
-            #return "SUCCESS", "Screenshot saved as received_screen.jpg"
+        protocol27.protocol_send(
+   "SCREENSHOT",
+            screen_data,
+            client_socket
+        )
 
-
-            #str(len(screen_data)),
-            #client_socket
-        #)
-
-        #client_socket.sendall(screen_data)
+        return  "Success", screen_data
 
     except Exception as e:
-        return "FAIL", "Error while taking or sending screenshot: " + str(e)
+        return "FAIL", ("Error while taking or sending screenshot: " + str(e)).encode()
 
 def exit_command(client_socket):
     """
@@ -259,7 +239,7 @@ def exit_command(client_socket):
     Returns:
          Success message if the socket was closed
     """
-    protocol27.protocol_send("SUCCESS", "Connection closed successfully.", client_socket)
+    protocol27.protocol_send("SUCCESS", "Connection closed successfully.".encode(), client_socket)
     try:
         client_socket.close()
         return
@@ -308,17 +288,92 @@ if __name__ == "__main__":
         filemode="a"
     )
 
-    #assert isinstance(path, str), "Path must be a string"
-    #assert len(path) > 0, "Path cannot be empty"
-    #assert isinstance(src, str) and src.strip(), "src must be a non-empty string"
-    #assert isinstance(dst, str) and dst.strip(), "dst must be a non-empty string"
-    #assert isinstance(path, str), "Path must be a string"
-    #assert path.strip(), "Path cannot be empty"
-    #assert client_socket is not None, "Client socket cannot be None"
-    #assert hasattr(client_socket, "sendall"), "Invalid socket object"
-    #assert client_socket is not None, "Client socket cannot be None"
-    #assert hasattr(client_socket, "close"), "Invalid socket object"
+    # Check "dir_command" function with a non-existing folder
+    function_result = dir_command("C:\\non-exist-folder")
+    assert function_result[0] == "FAIL"
+
+    # Check "dir_command" function with a file (a non folder)
+    function_result = dir_command("C:\\Windows\\write.exe")
+    assert function_result[0] == "FAIL"
+
+    # Check "dir_command" function with an empty folder
+    function_result = dir_command("C:\\food")
+    assert function_result[0] == "SUCCESS"
+
+    # Check "dir_command" function with a valid folder
+    function_result = dir_command("C:\\Cyber")
+    assert function_result[0] == "SUCCESS"
+
+    # Check "delete_command" function with a non exist file
+    function_result = dir_command("C:\\folder\\none.exe")
+    assert function_result[0] == "FAIL"
+
+    # Check "delete_command" function with a folder (a non file)
+    function_result = delete_command("C:\\Cyber")
+    assert function_result[0] == "FAIL"
+
+    # Check "delete_command" function with a valid file
+    function_result = delete_command("C:\\Cyber\\2.7\\to.exe")
+    assert function_result[0] == "SUCCESS"
+
+    # Check "delete_command" function with a non exist file
+    function_result = delete_command("C:\\Cyber\\2.7\\none.exe")
+    assert function_result[0] == "FAIL"
+
+    # Check "copy_file" function with a non-existing source file
+    function_result = execute_command("C:\\Cyber\\2.7\\from.exe, C:\\Cyber\\2.7")
+    assert function_result[0] == "FAIL"
+
+    # Check "copy_file" function with a source that is a folder (a non file)
+    function_result = delete_command("C:\\Cyber, C:\\Cyber\\2.7")
+    assert function_result[0] == "FAIL"
+
+    # Check "copy_file" function with the same source and destination file
+    function_result = delete_command("C:\\Cyber\\2.7\\to.exe, C:\\Cyber\\2.7ccc")
+    assert function_result[0] == "FAIL"
+
+    # Check "copy_file" function with a valid source and destination  file
+    function_result = delete_command("C:\\Cyber\\test\\copy\\to.txt, C:\\Cyber\\2.7")
+    assert function_result[0] == "SUCCESS"
+
+    # Check "copy_file" function with an invalid destination path
+    function_result = delete_command("C:\\2.7\\none.exe")
+    assert function_result[0] == "FAIL"
+
+    # Check "execute_command" function with a non exist file
+    function_result = execute_command("C:\\windows\\none.exe")
+    assert function_result[0] == "FAIL"
+
+    # Check "execute_command" function with a folder (a non file)
+    function_result = delete_command("C:\\2.7")
+    assert function_result[0] == "FAIL"
+
+    # Check "execute_command" function with a valid file
+    function_result = delete_command("C:\\Users\\USER\\Desktop\\Notepad++\\Notepad++.exe")
+    assert function_result[0] == "SUCCESS"
+
+    # Check "execute_command" function with an error of the program returning non-zero exit code
+    function_result = delete_command("C:\\folder\\none.exe")
+    assert function_result[0] == "FAIL"
+
+    # Check "execute_command" function with a not found file
+    function_result = delete_command("C:\\folder\\non.exe")
+    assert function_result[0] == "FAIL"
+
+    # Check "screenshot_and_send" function with a valid screenshot
+    function_result = delete_command("C:\\Cyber\\2.7")
+    assert function_result[0] == "SUCCESS"
+
+    # Check "screenshot_and_send" function with an error while taking or sending screenshot
+    function_result = delete_command("C:\\Cyber\\2.7")
+    assert function_result[0] == "FAIL"
+
+    # Check "exit_command" function with a valid exit
+    function_result = delete_command("C:\\Cyber\\2.7")
+    assert function_result[0] == "SUCCESS"
+
+    # Check "exit_command" function with an error
+    function_result = delete_command("C:\\Cyber\\2.7")
+    assert function_result[0] == "FAIL"
 
     main()
-
-#C:\Users\USER\Desktop\Notepad++\Notepad++.exe
